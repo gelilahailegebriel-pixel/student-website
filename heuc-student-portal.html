@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HEUC Student Information System</title>
+<meta name="claude:search" content="A demo student portal. Log in, view a dashboard, registration status, courses and GPA, edit contact details and change the password. Navy and gold student information system with sample data.">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17233b;--mute:#5a667d;--line:#d5dbe6;--navy:#14305c;--on:#fff;--gold:#c8961e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1626;--card:#19233a;--ink:#e8ecf5;--mute:#a2adc4;--line:#2e3a56;--navy:#2b4f8c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1626;--card:#19233a;--ink:#e8ecf5;--mute:#a2adc4;--line:#2e3a56;--navy:#2b4f8c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}
+.logo{width:72px;height:72px;border-radius:50%;background:var(--gold);color:#14305c;display:grid;place-items:center;font-weight:800;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:16px}
+#auth{max-width:380px;margin:6vh auto;padding:16px}#auth .logo{margin:0 auto 12px}h1{font:700 1.4rem Georgia,serif;text-align:center}h2{font:700 1.4rem Georgia,serif;margin-top:0}
+label{display:block;margin:10px 0;font-size:.9rem}
+input,select{display:block;width:100%;padding:10px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
+button{font:inherit;padding:10px 16px;border:0;border-radius:6px;background:var(--navy);color:var(--on);cursor:pointer}
+.link{background:none;color:var(--ink);text-decoration:underline;padding:8px 0}
+.msg{color:var(--mute);min-height:1.5em;margin:8px 0}
+header{background:var(--navy);color:#fff;display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:4px solid var(--gold)}header .logo{width:48px;height:48px;font-size:.75rem}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px}
+nav button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+nav button[aria-current]{background:var(--navy);color:#fff}
+main{max-width:860px;margin:auto;padding:0 16px 24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.big{font:700 2.4rem Georgia,serif}
+</style>
+</head>
+<body>
+<section id="auth">
+ <div class="logo"><img src="HEUC.png" alt="HEUC logo" onerror="this.replaceWith('HEUC')"></div>
+ <h1>Student Information System</h1>
+ <div class="box">
+  <form id="login">
+   <label>Student ID<input id="sid" value="RCS/666/25" required></label>
+   <label>Password<input id="pw" type="password" required></label>
+   <button>Log in</button> <button type="button" class="link" data-show="forgot">Forgot password?</button>
+  </form>
+  <form id="forgot" hidden>
+   <label>Student ID<input id="fid" required></label>
+   <label>Registered email<input id="fem" type="email" required></label>
+   <label>New password (6+ characters)<input id="fpw" type="password" minlength="6" required></label>
+   <button>Reset password</button> <button type="button" class="link" data-show="login">Back to login</button>
+  </form>
+  <p class="msg" id="amsg" role="status"></p>
+ </div>
+</section>
+<div id="app" hidden>
+ <header><div class="logo"><img src="HEUC.png" alt="HEUC logo" onerror="this.replaceWith('HEUC')"></div><div><strong id="hname"></strong><br>RCS/666/25</div></header>
+ <nav id="nav"></nav>
+ <main id="view"></main>
+</div>
+<script>
+// Sample data: replace with real records
+const ID='RCS/666/25';
+let pass='student123';
+const me={name:'Dawit Tesfaye Bekele',email:'dawit.tesfaye@heuc.edu.et',phone:'+251 91 234 5678',address:'Bole Sub-city, Woreda 03, Addis Ababa, Ethiopia',program:'BSc Computer Science',dept:'Computer Science',year:'2nd year',sem:'Semester I',ay:'2026/27'};
+const current=[['CS 221','Data Structures',4],['CS 231','Database Systems',3],['CS 241','Web Programming',3],['MATH 225','Discrete Mathematics',3],['ENG 201','Technical Writing',2]];
+const past={'2025/26 Semester I':[['CS 101','Introduction to Computing',3,'A'],['MATH 111','Calculus I',4,'B+'],['ENG 101','English I',3,'A-'],['PHY 101','General Physics',3,'B']],
+'2025/26 Semester II':[['CS 112','Programming I',4,'A'],['MATH 122','Linear Algebra',3,'B'],['CS 122','Digital Logic',3,'B+'],['ENG 102','English II',3,'A']]};
+const pts={'A+':4,A:4,'A-':3.75,'B+':3.5,B:3,'B-':2.75,'C+':2.5,C:2,D:1,F:0};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const table=(h,r)=>`<div class="scroll"><table>${h?'<tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>':''}${r.map(a=>'<tr>'+a.map(x=>`<td>${esc(x)}</td>`).join('')+'</tr>').join('')}</table></div>`;
+const box=(t,b)=>`<div class="box"><h2>${t}</h2>${b}</div>`;
+const gpa=c=>{const h=c.reduce((s,x)=>s+x[2],0),p=c.reduce((s,x)=>s+x[2]*pts[x[3]],0);return{h,p,g:(p/h).toFixed(2)}};
+const all=()=>gpa(Object.values(past).flat());
+const pages={
+Dashboard:()=>box('Welcome, '+esc(me.name),table(null,[['Student ID',ID],['Program',me.program],['Academic year',me.ay],['Year of study',me.year],['Semester',me.sem],['Current credit hours',current.reduce((s,c)=>s+c[2],0)],['Cumulative GPA',all().g]])),
+'My profile':()=>box('My profile',table(null,[['Full name',me.name],['Department',me.dept],['Program',me.program],['Year',me.year]])+`<form id="edit">${['email','phone','address'].map(k=>`<label>${k[0].toUpperCase()+k.slice(1)}<input name="${k}" type="${k=='email'?'email':k=='phone'?'tel':'text'}" value="${esc(me[k])}" required></label>`).join('')}<button>Save changes</button><p class="msg" role="status"></p></form>`),
+Registration:()=>box('Registration status',table(null,[['Academic year',me.ay],['Semester',me.sem],['Registration date','5 October 2026'],['Fee payment status','Paid']])),
+'Current courses':()=>box('Current courses',table(['No.','Course title','Credit hours'],current)),
+'Previous courses':()=>Object.entries(past).map(([t,c])=>box(t,table(['No.','Course title','Credit hours','Grade'],c)+`<p>Semester GPA: <strong>${gpa(c).g}</strong></p>`)).join(''),
+'GPA report':()=>box('Cumulative GPA',`<div class="big">${all().g}</div>`+table(['Semester','Credit hours','Grade points','Semester GPA'],Object.entries(past).map(([t,c])=>{const r=gpa(c);return[t,r.h,r.p,r.g]}))+`<p>Total: ${all().h} credit hours. GPA = grade points ÷ credit hours.</p>`),
+'Change password':()=>box('Change password',`<form id="chg"><label>Current password<input name="old" type="password" required></label><label>New password<input name="new" type="password" minlength="6" required></label><button>Change password</button><p class="msg" role="status"></p></form>`)
+};
+function show(n){
+ $('#view').innerHTML=pages[n]();$('#hname').textContent=me.name;
+ $('#nav').innerHTML=[...Object.keys(pages),'Log out'].map(k=>`<button ${k==n?'aria-current="page"':''}>${k}</button>`).join('');
+}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.textContent=='Log out'){$('#app').hidden=true;$('#auth').hidden=false;$('#pw').value='';$('#amsg').textContent='You are logged out.'}else show(b.textContent)};
+document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{$('#login').hidden=b.dataset.show!='login';$('#forgot').hidden=b.dataset.show!='forgot';$('#amsg').textContent=''});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),m=f.querySelector('.msg');
+ if(f.id=='login'){if($('#sid').value.trim().toUpperCase()==ID&&$('#pw').value==pass){$('#auth').hidden=true;$('#app').hidden=false;show('Dashboard')}else $('#amsg').textContent='Wrong ID or password. Check both and try again.'}
+ if(f.id=='forgot'){if($('#fid').value.trim().toUpperCase()==ID&&$('#fem').value.trim().toLowerCase()==me.email.toLowerCase()){pass=$('#fpw').value;f.reset();$('[data-show=login]').click();$('#amsg').textContent='Password reset. Log in with the new one.'}else $('#amsg').textContent='That ID and email do not match our records.'}
+ if(f.id=='edit'){Object.assign(me,v);m.textContent='Changes saved.'}
+ if(f.id=='chg'){if(v.old!=pass)m.textContent='Current password is wrong.';else{pass=v.new;f.reset();m.textContent='Password changed.'}}
+});
+</script>
+</body>
+</html>
